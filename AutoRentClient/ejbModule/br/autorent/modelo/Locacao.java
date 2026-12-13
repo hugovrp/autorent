@@ -57,6 +57,10 @@ public class Locacao implements Serializable {
 	@Column(name = "data_prev_devolucao", nullable = false)
 	private LocalDate dataPrevDevolucao;
 	
+	// Preenchida somente quando o veículo é efetivamente retirado
+	@Column(name = "data_retirada_efetiva")
+	private LocalDate dataRetiradaEfetiva;
+	
 	// Preenchida somente quando o veículo é efetivamente devolvido
 	@Column(name = "data_devolucao")
 	private LocalDate dataDevolucao;
@@ -67,6 +71,10 @@ public class Locacao implements Serializable {
 	
 	@Column(name = "valor_total")
 	private Double valorTotal;
+	
+	// Evita notificar mais de uma vez o mesmo atraso (nulo é tratado como false)
+	@Column(name = "atraso_notificado")
+	private Boolean atrasoNotificado = Boolean.FALSE;
 	
 	
 	public Locacao() { }
@@ -127,6 +135,14 @@ public class Locacao implements Serializable {
 		this.dataPrevDevolucao = dataPrevDevolucao;
 	}
 
+	public LocalDate getDataRetiradaEfetiva() {
+		return dataRetiradaEfetiva;
+	}
+
+	public void setDataRetiradaEfetiva(LocalDate dataRetiradaEfetiva) {
+		this.dataRetiradaEfetiva = dataRetiradaEfetiva;
+	}
+
 	public LocalDate getDataDevolucao() {
 		return dataDevolucao;
 	}
@@ -149,5 +165,13 @@ public class Locacao implements Serializable {
 
 	public void setValorTotal(Double valorTotal) {
 		this.valorTotal = valorTotal;
+	}
+
+	public boolean isAtrasoNotificado() {
+		return Boolean.TRUE.equals(atrasoNotificado);
+	}
+
+	public void setAtrasoNotificado(Boolean atrasoNotificado) {
+		this.atrasoNotificado = atrasoNotificado;
 	}
 }

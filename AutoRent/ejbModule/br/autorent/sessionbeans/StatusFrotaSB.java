@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import br.autorent.dto.ResumoFrotaDTO;
 import br.autorent.modelo.enums.StatusLocacao;
 import br.autorent.modelo.enums.StatusVeiculo;
 import jakarta.annotation.PostConstruct;
@@ -101,6 +102,17 @@ public class StatusFrotaSB implements IStatusFrota {
     @Lock(LockType.READ) 
     public Map<Long, Long> obterDisponiveisPorAgencia() {
         return Collections.unmodifiableMap(new HashMap<>(disponiveisPorAgencia));
+    }
+
+    /**
+     * Retorna todos os indicadores consolidados a partir do cache em memória.
+     *
+     * @return resumo da frota.
+     */
+    @Override
+    @Lock(LockType.READ)
+    public ResumoFrotaDTO obterResumo() {
+        return new ResumoFrotaDTO(totalVeiculos, totalDisponiveis, totalAlugados, totalReservados, totalEmManutencao);
     }
     
     /**

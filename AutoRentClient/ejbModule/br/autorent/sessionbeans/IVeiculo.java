@@ -81,4 +81,31 @@ public interface IVeiculo extends ICrud<Veiculo, Long> {
 	 * @return objeto ou resultado correspondente à operação.
 	 */
 	VeiculoDTO cadastrarVeiculo(String placa, String marca, String modelo, Integer ano, CategoriaVeiculo categoria, Double valorDiaria, Long agenciaId) throws Exception;
+
+	/**
+	 * Valida e atualiza os dados cadastrais de um veículo (o status não é alterado).
+	 * 
+	 * @param id identificador do veículo.
+	 * @param placa nova placa.
+	 * @param marca nova marca.
+	 * @param modelo novo modelo.
+	 * @param ano novo ano.
+	 * @param categoria nova categoria.
+	 * @param valorDiaria novo valor da diária.
+	 * @param agenciaId agência à qual o veículo pertence.
+	 * @return o veículo atualizado.
+	 * @throws Exception se o veículo ou a agência não existirem, a placa pertencer a outro veículo ou algum dado for inválido.
+	 */
+	VeiculoDTO atualizarVeiculo(Long id, String placa, String marca, String modelo, Integer ano, CategoriaVeiculo categoria, Double valorDiaria, Long agenciaId) throws Exception;
+
+	/**
+	 * Altera o status operacional de um veículo respeitando as regras de transição
+	 * (apenas {@code DISPONIVEL <-> MANUTENCAO}; alterações de/para {@code LOCADO} ocorrem apenas via locação).
+	 *
+	 * @param veiculoId identificador do veículo.
+	 * @param novoStatus novo status desejado.
+	 * @return o veículo atualizado.
+	 * @throws Exception se o veículo não existir ou a transição não for permitida.
+	 */
+	VeiculoDTO alterarStatus(Long veiculoId, StatusVeiculo novoStatus) throws Exception;
 }

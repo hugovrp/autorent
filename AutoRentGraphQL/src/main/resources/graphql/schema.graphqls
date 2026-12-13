@@ -1,0 +1,68 @@
+type Query {
+    veiculoByPlaca(placa: String!): Veiculo
+    veiculosDisponiveis(filtro: VeiculoFiltro): [Veiculo]
+    locacoesAtivasCliente(clienteId: ID!): [Locacao]
+    dashboardFrota: Dashboard
+}
+
+type Mutation {
+    cadastrarVeiculo(veiculo: VeiculoInput): Veiculo
+    alterarStatusVeiculo(veiculoId: ID!, status: String!): Veiculo
+}
+
+type Veiculo {
+    id: ID
+    placa: String
+    marca: String
+    modelo: String
+    ano: Int
+    categoria: String
+    valorDiaria: Float
+    status: String
+    agencia: Agencia
+}
+
+type Agencia {
+    id: ID
+    nome: String
+    cidade: String
+    endereco: String
+    telefone: String
+}
+
+type Locacao {
+    id: ID
+    clienteNome: String
+    clienteCpf: String
+    veiculo: Veiculo
+    agenciaRetirada: Agencia
+    agenciaDevolucao: Agencia
+    dataRetirada: String
+    dataPrevDevolucao: String
+    dataDevolucao: String
+    valorTotal: Float
+    status: String
+}
+
+type Dashboard {
+    totalVeiculos: Int
+    totalDisponiveis: Int
+    totalAlugados: Int
+    totalReservados: Int
+    totalManutencao: Int
+}
+
+input VeiculoFiltro {
+    agenciaId: ID
+    categoria: String
+}
+
+input VeiculoInput {
+    placa: String!
+    marca: String!
+    modelo: String!
+    ano: Int!
+    categoria: String!
+    valorDiaria: Float!
+    agenciaId: ID!
+}

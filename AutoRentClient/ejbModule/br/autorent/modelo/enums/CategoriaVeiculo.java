@@ -8,5 +8,6 @@ public enum CategoriaVeiculo {
 	COMPACTO,
 	SEDAN,
 	SUV,
+	UTILITARIO,
 	PREMIUM
 }

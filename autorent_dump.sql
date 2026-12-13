@@ -30,8 +30,14 @@ ALTER TABLE IF EXISTS ONLY public.usuario DROP CONSTRAINT IF EXISTS usuario_pkey
 ALTER TABLE IF EXISTS ONLY public.usuario DROP CONSTRAINT IF EXISTS usuario_email_key;
 ALTER TABLE IF EXISTS ONLY public.usuario DROP CONSTRAINT IF EXISTS usuario_cpf_key;
 ALTER TABLE IF EXISTS ONLY public.locacao DROP CONSTRAINT IF EXISTS locacao_pkey;
+ALTER TABLE IF EXISTS ONLY public.interesse_disponibilidade DROP CONSTRAINT IF EXISTS interesse_disponibilidade_pkey;
+ALTER TABLE IF EXISTS ONLY public.notificacao_historico DROP CONSTRAINT IF EXISTS notificacao_historico_pkey;
 ALTER TABLE IF EXISTS ONLY public.agencia DROP CONSTRAINT IF EXISTS agencia_pkey;
 ALTER TABLE IF EXISTS ONLY public.acessorio DROP CONSTRAINT IF EXISTS acessorio_pkey;
+DROP SEQUENCE IF EXISTS public.notificacao_seq;
+DROP TABLE IF EXISTS public.notificacao_historico;
+DROP SEQUENCE IF EXISTS public.interesse_seq;
+DROP TABLE IF EXISTS public.interesse_disponibilidade;
 DROP SEQUENCE IF EXISTS public.veiculo_seq;
 DROP TABLE IF EXISTS public.veiculo_acessorio;
 DROP TABLE IF EXISTS public.veiculo;
@@ -80,6 +86,44 @@ CREATE SEQUENCE public.agencia_seq
     CACHE 1;
 
 
+CREATE TABLE public.interesse_disponibilidade (
+    id bigint NOT NULL,
+    usuario_id bigint NOT NULL,
+    agencia_id bigint NOT NULL,
+    categoria character varying(20) NOT NULL,
+    data_retirada date NOT NULL,
+    data_prev_devolucao date NOT NULL,
+    data_inscricao date NOT NULL,
+    CONSTRAINT interesse_categoria_check CHECK (((categoria)::text = ANY ((ARRAY['ECONOMICO'::character varying, 'COMPACTO'::character varying, 'SEDAN'::character varying, 'SUV'::character varying, 'UTILITARIO'::character varying, 'PREMIUM'::character varying])::text[])))
+);
+
+
+CREATE SEQUENCE public.interesse_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+CREATE TABLE public.notificacao_historico (
+    id bigint NOT NULL,
+    tipo_evento character varying(40) NOT NULL,
+    conteudo_json character varying(2000) NOT NULL,
+    destinatarios character varying(1000),
+    status_envio character varying(40) NOT NULL,
+    data_recebimento timestamp(6) without time zone NOT NULL
+);
+
+
+CREATE SEQUENCE public.notificacao_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
 CREATE TABLE public.locacao (
     id bigint NOT NULL,
     cliente_id bigint NOT NULL,
@@ -88,9 +132,11 @@ CREATE TABLE public.locacao (
     agencia_devolucao_id bigint NOT NULL,
     data_retirada date NOT NULL,
     data_prev_devolucao date NOT NULL,
+    data_retirada_efetiva date,
     data_devolucao date,
     status character varying(20) NOT NULL,
     valor_total double precision,
+    atraso_notificado boolean DEFAULT false,
     CONSTRAINT locacao_status_check CHECK (((status)::text = ANY ((ARRAY['RESERVADA'::character varying, 'ATIVA'::character varying, 'FINALIZADA'::character varying, 'CANCELADA'::character varying])::text[])))
 );
 
@@ -132,7 +178,7 @@ CREATE TABLE public.veiculo (
     valor_diaria double precision NOT NULL,
     status character varying(20) NOT NULL,
     agencia_id bigint NOT NULL,
-    CONSTRAINT veiculo_categoria_check CHECK (((categoria)::text = ANY ((ARRAY['ECONOMICO'::character varying, 'COMPACTO'::character varying, 'SEDAN'::character varying, 'SUV'::character varying, 'PREMIUM'::character varying])::text[]))),
+    CONSTRAINT veiculo_categoria_check CHECK (((categoria)::text = ANY ((ARRAY['ECONOMICO'::character varying, 'COMPACTO'::character varying, 'SEDAN'::character varying, 'SUV'::character varying, 'UTILITARIO'::character varying, 'PREMIUM'::character varying])::text[]))),
     CONSTRAINT veiculo_status_check CHECK (((status)::text = ANY ((ARRAY['DISPONIVEL'::character varying, 'LOCADO'::character varying, 'MANUTENCAO'::character varying])::text[])))
 );
 
@@ -162,9 +208,12 @@ INSERT INTO public.agencia (id, nome, endereco, cidade, telefone) VALUES (2, 'Ag
 INSERT INTO public.agencia (id, nome, endereco, cidade, telefone) VALUES (3, 'Agência Boa Viagem', 'Av. Boa Viagem, 2500 - Boa Viagem', 'Recife', '8133336666');
 
 
-INSERT INTO public.locacao (id, cliente_id, veiculo_id, agencia_retirada_id, agencia_devolucao_id, data_retirada, data_prev_devolucao, data_devolucao, status, valor_total) VALUES (1, 2, 5, 1, 2, '2026-10-23', '2026-10-28', NULL, 'ATIVA', 1050);
-INSERT INTO public.locacao (id, cliente_id, veiculo_id, agencia_retirada_id, agencia_devolucao_id, data_retirada, data_prev_devolucao, data_devolucao, status, valor_total) VALUES (2, 2, 3, 1, 1, '2026-11-02', '2026-11-05', NULL, 'RESERVADA', 390);
-INSERT INTO public.locacao (id, cliente_id, veiculo_id, agencia_retirada_id, agencia_devolucao_id, data_retirada, data_prev_devolucao, data_devolucao, status, valor_total) VALUES (3, 2, 6, 2, 2, '2026-09-10', '2026-09-13', '2026-09-13', 'FINALIZADA', 660);
+INSERT INTO public.locacao (id, cliente_id, veiculo_id, agencia_retirada_id, agencia_devolucao_id, data_retirada, data_prev_devolucao, data_retirada_efetiva, data_devolucao, status, valor_total, atraso_notificado) VALUES (1, 2, 5, 1, 2, '2026-10-23', '2026-10-28', '2026-10-23', NULL, 'ATIVA', 1050, false);
+INSERT INTO public.locacao (id, cliente_id, veiculo_id, agencia_retirada_id, agencia_devolucao_id, data_retirada, data_prev_devolucao, data_retirada_efetiva, data_devolucao, status, valor_total, atraso_notificado) VALUES (2, 2, 3, 1, 1, '2026-11-02', '2026-11-05', NULL, NULL, 'RESERVADA', 390, false);
+INSERT INTO public.locacao (id, cliente_id, veiculo_id, agencia_retirada_id, agencia_devolucao_id, data_retirada, data_prev_devolucao, data_retirada_efetiva, data_devolucao, status, valor_total, atraso_notificado) VALUES (3, 2, 6, 2, 2, '2026-09-10', '2026-09-13', '2026-09-10', '2026-09-13', 'FINALIZADA', 660, false);
+
+
+INSERT INTO public.interesse_disponibilidade (id, usuario_id, agencia_id, categoria, data_retirada, data_prev_devolucao, data_inscricao) VALUES (1, 2, 2, 'SUV', '2026-12-20', '2026-12-25', '2026-12-13');
 
 
 INSERT INTO public.usuario (id, nome, cpf, email, senha_hash, tipo) VALUES (1, 'Administrador', '00000000000', 'admin@autorent.com', 'pbkdf2$120000$7Slm7LwtJUq5Zfh6RwtK9w==$JeTyRd9RHX7bxy6viFC3jZfdCj7BigcUTffijOV5H5I=', 'FUNCIONARIO');
@@ -210,12 +259,26 @@ SELECT pg_catalog.setval('public.usuario_seq', 2, true);
 SELECT pg_catalog.setval('public.veiculo_seq', 10, true);
 
 
+SELECT pg_catalog.setval('public.interesse_seq', 1, true);
+
+
+SELECT pg_catalog.setval('public.notificacao_seq', 1, false);
+
+
 ALTER TABLE ONLY public.acessorio
     ADD CONSTRAINT acessorio_pkey PRIMARY KEY (id);
 
 
 ALTER TABLE ONLY public.agencia
     ADD CONSTRAINT agencia_pkey PRIMARY KEY (id);
+
+
+ALTER TABLE ONLY public.interesse_disponibilidade
+    ADD CONSTRAINT interesse_disponibilidade_pkey PRIMARY KEY (id);
+
+
+ALTER TABLE ONLY public.notificacao_historico
+    ADD CONSTRAINT notificacao_historico_pkey PRIMARY KEY (id);
 
 
 ALTER TABLE ONLY public.locacao

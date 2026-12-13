@@ -8,6 +8,8 @@
 		<class>br.autorent.modelo.Acessorio</class>
 		<class>br.autorent.modelo.Usuario</class>
 		<class>br.autorent.modelo.Locacao</class>
+		<class>br.autorent.modelo.InteresseDisponibilidade</class>
+		<class>br.autorent.modelo.NotificacaoHistorico</class>
 		
 		<properties>
 			<property name = "hibernate.dialect" value="org.hibernate.dialect.PostgreSQLDialect" />

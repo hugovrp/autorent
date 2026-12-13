@@ -3,6 +3,7 @@ package br.autorent.sessionbeans;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.logging.Logger;
 
 import br.autorent.dto.LocacaoDTO;
 import br.autorent.modelo.Agencia;
@@ -12,6 +13,7 @@ import br.autorent.modelo.Veiculo;
 import br.autorent.modelo.enums.StatusLocacao;
 import br.autorent.modelo.enums.StatusVeiculo;
 import br.autorent.modelo.enums.TipoUsuario;
+import jakarta.ejb.EJB;
 import jakarta.ejb.Remote;
 import jakarta.ejb.Remove;
 import jakarta.ejb.Stateful;
@@ -23,6 +25,12 @@ import jakarta.persistence.EntityManager;
 @Stateful
 @Remote(IOperacaoLocacao.class)
 public class OperacaoLocacaoSB implements IOperacaoLocacao {
+	
+	private static final Logger LOG = Logger.getLogger(OperacaoLocacaoSB.class.getName());
+	
+	@EJB
+	private IStatusFrota statusFrota;
+	
     private Usuario clienteLogado;
     private Agencia agenciaRetirada;
     private Agencia agenciaDevolucao;
@@ -138,6 +146,7 @@ public class OperacaoLocacaoSB implements IOperacaoLocacao {
     	validarDados();
         
         EntityManager em = JPAUtil.createEntityManager();
+        Locacao locacao;
         
         try {
             em.getTransaction().begin();
@@ -161,7 +170,7 @@ public class OperacaoLocacaoSB implements IOperacaoLocacao {
             if (conflitos > 0) 
             	throw new IllegalStateException("O veículo já possui uma locação ou reserva nesse período.");
 
-            Locacao locacao = new Locacao();
+            locacao = new Locacao();
             locacao.setCliente(cliente);
             locacao.setAgenciaRetirada(retirada);
             locacao.setAgenciaDevolucao(devolucao);
@@ -177,11 +186,15 @@ public class OperacaoLocacaoSB implements IOperacaoLocacao {
             em.getTransaction().commit();
             
             limparOperacao();
-            return locacao;
         } 
         finally { 
+        	if (em.getTransaction().isActive())
+        		em.getTransaction().rollback();
         	em.close(); 
         }
+
+        atualizarIndicadores();
+        return locacao;
     }
 
     @Override
@@ -209,11 +222,7 @@ public class OperacaoLocacaoSB implements IOperacaoLocacao {
     @Override
     public LocacaoDTO confirmarLocacaoAtendimento() throws Exception {
         try {
-            Locacao l = confirmarLocacao();
-            return new LocacaoDTO(l.getId(), l.getCliente().getNome(), l.getCliente().getCpf(), l.getVeiculo().getMarca(),
-                    l.getVeiculo().getModelo(), l.getVeiculo().getPlaca(), l.getAgenciaRetirada().getNome(),
-                    l.getAgenciaDevolucao().getNome(), l.getDataRetirada(), l.getDataPrevDevolucao(), l.getDataDevolucao(),
-                    l.getValorTotal(), l.getStatus(), false);
+            return LocacaoDTO.de(confirmarLocacao());
         }
         catch (IllegalArgumentException | IllegalStateException e) {
             throw new Exception(e.getMessage());
@@ -278,6 +287,18 @@ public class OperacaoLocacaoSB implements IOperacaoLocacao {
     @Override 
     public LocalDate obterDataDevolucao() { 
     	return dataDevolucao; 
+    }
+    
+    /**
+     * Recalcula o cache de indicadores da frota; uma falha aqui nunca interrompe a operação principal.
+     */
+    private void atualizarIndicadores() {
+        try {
+        	statusFrota.atualizarCache();
+        }
+        catch (Exception e) {
+        	LOG.warning("Não foi possível atualizar os indicadores da frota: " + e.getMessage());
+        }
     }
     
     /**

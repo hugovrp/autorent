@@ -1,6 +1,9 @@
 package br.autorent.sessionbeans;
 
 import java.util.Map;
+
+import br.autorent.dto.ResumoFrotaDTO;
+
 /**
  * Define o contrato de operações de statusfrota disponibilizadas pelo backend.
  */
@@ -46,6 +49,13 @@ public interface IStatusFrota {
 	 * @return mapa com os dados solicitados.
 	 */
 	Map<Long, Long> obterDisponiveisPorAgencia();
+
+	/**
+	 * Retorna todos os totais consolidados da frota em uma única chamada (a partir do cache em memória).
+	 *
+	 * @return resumo consolidado da frota.
+	 */
+	ResumoFrotaDTO obterResumo();
 	
 	/**
 	 * Atualiza o cache dos indicadores da frota.

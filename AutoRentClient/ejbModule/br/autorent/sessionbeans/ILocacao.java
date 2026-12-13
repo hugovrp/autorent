@@ -59,11 +59,29 @@ public interface ILocacao extends ICrud<Locacao, Long> {
 	LocacaoDTO registrarDevolucaoAtendimento(Long locacaoId) throws Exception;
 
 	/**
+	 * Registra a devolução do veículo informando a agência onde ele foi efetivamente entregue.
+	 * 
+	 * @param locacaoId identificador da locação.
+	 * @param agenciaDevolucaoId agência de devolução efetiva (opcional; se nula, usa a agência prevista na reserva).
+	 * @return a locação atualizada.
+	 * @throws Exception se a locação/agência não existir ou a locação não estiver ATIVA.
+	 */
+	LocacaoDTO registrarDevolucaoAtendimento(Long locacaoId, Long agenciaDevolucaoId) throws Exception;
+
+	/**
 	 * Cancela uma reserva.
 	 * 
 	 * @param locacaoId valor utilizado para locacaoId.
 	 */
 	void cancelar(Long locacaoId);
+
+	/**
+	 * Verifica locações ativas com devolução em atraso ainda não notificadas, marca-as como notificadas
+	 * e publica mensagens assíncronas na fila JMS.
+	 *
+	 * @return quantidade de locações em atraso notificadas nesta execução.
+	 */
+	int verificarAtrasos();
 
 	/**
 	 * Busca as locações associadas a um veículo.
